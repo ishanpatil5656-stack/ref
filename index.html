@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SFD Configuration Manager</title>
+    <link rel="stylesheet" href="styles.css?v=20251202-fix5">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>SFD Configuration Manager (BIW)</h1>
+            <!-- replaced dropdown with toggle switcher -->
+            <div class="system-selector">
+                <div class="system-switcher">
+                    <div class="switcher-section">
+                        <div class="section-label">Requirements</div>
+                        <div class="section-options">
+                            <input type="radio" id="kickoff" name="system" value="kickoff" checked>
+                            <label for="kickoff" class="switcher-option">Kickoff</label>
+                        </div>
+                    </div>
+                    
+                    <div class="switcher-divider"></div>
+                    
+                    <div class="switcher-section">
+                        <div class="section-label">Design</div>
+                        <div class="section-options">
+                            <input type="radio" id="sda" name="system" value="sda">
+                            <label for="sda" class="switcher-option">SAS Detection Architecture</label>
+                            
+                            <input type="radio" id="alert-triage" name="system" value="alert-triage">
+                            <label for="alert-triage" class="switcher-option">SAS Alert Triage</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="file-section">
+            <div class="file-input-container">
+                <input type="file" id="fileInput" accept=".json" class="file-input">
+                <label for="fileInput" class="file-input-label">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17,8 12,3 7,8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    Load JSON Configuration
+                </label>
+            </div>
+            
+            <div id="fileInfo" class="file-info" style="display: none;">
+                <div class="file-details">
+                    <span id="fileName" class="file-name"></span>
+                    <span id="loadTime" class="load-time"></span>
+                </div>
+                <div class="action-buttons">
+                    <button id="downloadJson" class="btn btn-json">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7,10 12,15 17,10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Download JSON
+                    </button>
+                    <button id="downloadPdf" class="btn btn-pdf">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        Download PDF
+                    </button>
+                    <button id="downloadDocx" class="btn btn-docx">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <circle cx="10" cy="14" r="2"></circle>
+                        </svg>
+                        Download DOCX
+                    </button>
+                    <button id="downloadExcel" class="btn btn-excel">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <rect x="8" y="12" width="8" height="2"></rect>
+                            <rect x="8" y="16" width="6" height="2"></rect>
+                        </svg>
+                        Download Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="configContent" class="config-content" style="display: none;">
+            <div class="tabs-container">
+                <div id="tabsHeader" class="tabs-header"></div>
+                <div id="tabsContent" class="tabs-content"></div>
+            </div>
+        </div>
+
+        <!-- Notes Section -->
+        <div id="notesSection" class="notes-section" style="display: none;">
+            <div class="notes-container">
+                <div class="notes-header">
+                    <h3>Notes</h3>
+                    <div class="notes-actions">
+                        <button id="clearNotes" class="btn btn-clear-notes">Clear</button>
+                        <button id="saveNotes" class="btn btn-save-notes">Save</button>
+                    </div>
+                </div>
+                <div class="notes-toolbar">
+                    <button type="button" class="toolbar-btn" data-command="bold" title="Bold">
+                        <strong>B</strong>
+                    </button>
+                    <button type="button" class="toolbar-btn" data-command="italic" title="Italic">
+                        <em>I</em>
+                    </button>
+                    <button type="button" class="toolbar-btn" data-command="underline" title="Underline">
+                        <u>U</u>
+                    </button>
+                    <div class="toolbar-separator"></div>
+                    <button type="button" class="toolbar-btn" data-command="insertUnorderedList" title="Bullet List">
+                        • List
+                    </button>
+                    <button type="button" class="toolbar-btn" data-command="insertOrderedList" title="Numbered List">
+                        1. List
+                    </button>
+                    <div class="toolbar-separator"></div>
+                    <select class="toolbar-select" data-command="fontSize" title="Font Size">
+                        <option value="12px">12px</option>
+                        <option value="14px" selected>14px</option>
+                        <option value="16px">16px</option>
+                        <option value="18px">18px</option>
+                        <option value="20px">20px</option>
+                    </select>
+                    <div class="toolbar-separator"></div>
+                    <button type="button" class="toolbar-btn" data-command="removeFormat" title="Clear Formatting">
+                        Clear
+                    </button>
+                </div>
+                <div id="notesEditor" class="notes-editor" contenteditable="true" placeholder="Add your formatted notes here..."></div>
+            </div>
+        </div>
+
+        <!-- Kick-off Section - NEW STRUCTURE -->
+        <div id="kickoffSection" class="analysis-section kick-off-section" style="display: none;">
+            <div class="analysis-container">
+                <div class="analysis-header">
+                    <h3>Kick-off Workshop</h3>
+                    <div class="analysis-actions">
+                        <button id="exportKickoff" class="btn btn-success">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-15"></path>
+                                <path d="M7 10l5 5 5-5"></path>
+                                <path d="M12 15V3"></path>
+                            </svg>
+                            Export as PDF
+                        </button>
+                        <button id="exportKickoffDocx" class="btn btn-success" style="margin-left: 10px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-15"></path>
+                                <path d="M7 10l5 5 5-5"></path>
+                                <path d="M12 15V3"></path>
+                            </svg>
+                            Export as DOCX
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Main tabs header -->
+            <div class="analysis-tabs-header" id="workshopTabsHeader">
+                <button class="analysis-tab-btn active" data-tab="kickoffOverview">📋 Kick-off Overview</button>
+                <!-- Day tabs will be generated dynamically -->
+            </div>                <!-- Tab contents -->
+                <div class="analysis-tabs-content">
+                    
+                    <!-- KICK-OFF OVERVIEW TAB -->
+                    <div id="kickoffOverview" class="analysis-tab-content active">
+                        <!-- Subtabs for Overview -->
+                        <div class="kickoff-subtabs-header" style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <button class="kickoff-subtab-btn active" data-subtab="introduction">Introduction</button>
+                                <button class="kickoff-subtab-btn" data-subtab="agenda">Agenda</button>
+                                <button class="kickoff-subtab-btn" data-subtab="participants">Participants</button>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button id="clearAllWorkshopData" class="btn btn-danger" style="font-size: 12px; padding: 6px 12px; height: auto;">
+                               🗑️ CLEAR ALL NOTES
+                            </button>
+                            <button id="configureWorkshop" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px; height: auto;">
+                               ⚙️ KICK-OFF SETUP
+                            </button>
+                        </div>
+                    </div>                        <!-- Introduction Subtab -->
+                        <div id="introduction" class="kickoff-subtab-content active">
+                            <div class="analysis-tab-title">
+                                <h3>Workshop Introduction</h3>
+                            </div>
+                            <div class="kickoff-single-column">
+                                <p>The Kick-off Workshop is a collaborative session designed to align all stakeholders on the project's objectives, scope, and implementation plan. It serves as the foundation for successful project delivery by:</p>
+                                <ul>
+                                    <li>Establishing clear communication channels between SAS and client teams</li>
+                                    <li>Defining roles, responsibilities, and expectations for all participants</li>
+                                    <li>Reviewing technical and business requirements in detail</li>
+                                    <li>Identifying potential risks and mitigation strategies early</li>
+                                    <li>Creating a shared understanding of the implementation timeline and milestones</li>
+                                    <li>Building team rapport and commitment to project success</li>
+                                </ul>
+                                <p>The workshop typically spans 3-4 days and covers business overview, technical architecture, data mapping, testing strategies, and project management planning.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Agenda Subtab -->
+                        <div id="agenda" class="kickoff-subtab-content" style="display: none;">
+                            <div class="analysis-tab-title">
+                                <h3>Workshop Agenda</h3>
+                                <p class="info-text" style="margin: 10px 0 20px 0;">
+                                    <strong>📋 View Only:</strong> The workshop agenda is managed in the <strong>Kick-off Setup</strong> configuration. 
+                                    Click the <strong>"⚙️ KICK-OFF SETUP"</strong> button to add or edit sessions and breaks.
+                                </p>
+                                <div style="margin-bottom: 15px; text-align: right;">
+                                    <button id="exportAgendaDocx" class="btn btn-primary" style="font-size: 13px; padding: 8px 16px;">
+                                        📄 Export Agenda to DOCX
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="kickoff-single-column">
+                                <div class="agenda-day-section">
+                                    <h3 class="agenda-day-title">Day 1 - Project Foundation & SAS Overview</h3>
+                                    <table class="agenda-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 60px;">#</th>
+                                                <th style="width: 120px;">Time</th>
+                                                <th>Session</th>
+                                                <th style="width: 150px;">Delivery</th>
+                                                <th style="width: 100px;">Audience</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="session-number">1.1</span></td>
+                                                <td>09:00 - 09:10</td>
+                                                <td><strong>Introductions, Setup and Agenda Review</strong></td>
+                                                <td>Client Sponsor, SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">1.2</span></td>
+                                                <td>09:10 - 10:00</td>
+                                                <td><strong>Implementation Project Overview</strong></td>
+                                                <td>SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">1.3</span></td>
+                                                <td>10:00 - 11:00</td>
+                                                <td><strong>SAS Fraud Decisioning Product Overview</strong></td>
+                                                <td>SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                            <tr class="break-row">
+                                                <td></td>
+                                                <td>11:00 - 11:15</td>
+                                                <td><em>☕ Coffee Break</em></td>
+                                                <td></td>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">1.4</span></td>
+                                                <td>11:15 - 12:30</td>
+                                                <td><strong>SAS Fraud Decisioning Technical Overview</strong></td>
+                                                <td>SAS</td>
+                                                <td>Technical</td>
+                                            </tr>
+                                            <tr class="break-row">
+                                                <td></td>
+                                                <td>12:30 - 13:30</td>
+                                                <td><em>🍽️ Lunch Break</em></td>
+                                                <td></td>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">1.5</span></td>
+                                                <td>13:30 - 15:00</td>
+                                                <td><strong>SAS Fraud Decisioning Data Mapping Introduction</strong></td>
+                                                <td>SAS</td>
+                                                <td>Technical</td>
+                                            </tr>
+                                            <tr class="break-row">
+                                                <td></td>
+                                                <td>15:00 - 15:15</td>
+                                                <td><em>☕ Coffee Break</em></td>
+                                                <td></td>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">1.6</span></td>
+                                                <td>15:15 - 16:30</td>
+                                                <td><strong>Client Business Requirements Review</strong></td>
+                                                <td>Client, SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">1.7</span></td>
+                                                <td>16:30 - 17:00</td>
+                                                <td><strong>Day 1 Wrap-up - Q&A Session</strong></td>
+                                                <td>SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="agenda-day-section">
+                                    <h3 class="agenda-day-title">Day 2 - Client Deep Dive</h3>
+                                    <table class="agenda-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 60px;">#</th>
+                                                <th style="width: 120px;">Time</th>
+                                                <th>Session</th>
+                                                <th style="width: 150px;">Delivery</th>
+                                                <th style="width: 100px;">Audience</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="session-number">2.1</span></td>
+                                                <td>09:00 - 10:00</td>
+                                                <td><strong>Client Business Overview (Internet channel, retail customers)</strong></td>
+                                                <td>Client</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">2.2</span></td>
+                                                <td>10:00 - 12:00</td>
+                                                <td><strong>Client Technical Overview (Internet channel, retail customers)</strong></td>
+                                                <td>Client</td>
+                                                <td>Technical</td>
+                                            </tr>
+                                            <tr class="break-row">
+                                                <td></td>
+                                                <td>12:00 - 13:00</td>
+                                                <td><em>🍽️ Lunch Break</em></td>
+                                                <td></td>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">2.3</span></td>
+                                                <td>13:00 - 14:00</td>
+                                                <td><strong>Production Data Discovery and Mapping (Internet channel)</strong></td>
+                                                <td>Client, SAS</td>
+                                                <td>Technical</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">2.4</span></td>
+                                                <td>14:00 - 16:00</td>
+                                                <td><strong>Business Implementation Overview and SAS FD Demo</strong></td>
+                                                <td>SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">2.5</span></td>
+                                                <td>16:00 - 16:30</td>
+                                                <td><strong>Day 2 Wrap-up - Q&A Session</strong></td>
+                                                <td>SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="agenda-day-section">
+                                    <h3 class="agenda-day-title">Day 3 - Integration & Planning</h3>
+                                    <table class="agenda-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 60px;">#</th>
+                                                <th style="width: 120px;">Time</th>
+                                                <th>Session</th>
+                                                <th style="width: 150px;">Delivery</th>
+                                                <th style="width: 100px;">Audience</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="session-number">3.1</span></td>
+                                                <td>09:00 - 12:00</td>
+                                                <td><strong>Integration Architecture and Front-end/Back-end Interfaces</strong></td>
+                                                <td>Client, SAS</td>
+                                                <td>Technical</td>
+                                            </tr>
+                                            <tr class="break-row">
+                                                <td></td>
+                                                <td>12:00 - 13:00</td>
+                                                <td><em>🍽️ Lunch Break</em></td>
+                                                <td></td>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">3.2</span></td>
+                                                <td>13:00 - 14:00</td>
+                                                <td><strong>Testing and Data Validation Overview</strong></td>
+                                                <td>SAS</td>
+                                                <td>Technical</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">3.3</span></td>
+                                                <td>14:00 - 16:00</td>
+                                                <td><strong>Project Management Planning</strong></td>
+                                                <td>Client, SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="session-number">3.4</span></td>
+                                                <td>16:00 - 17:00</td>
+                                                <td><strong>Workshop Wrap-up - Next Steps</strong></td>
+                                                <td>Client, SAS</td>
+                                                <td>ALL</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <p class="info-text" style="margin-top: 25px;">📝 Click on Day 1, Day 2, or Day 3 Sessions tabs to view detailed session information, track progress, and take notes.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Participants Subtab -->
+                        <div id="participants" class="kickoff-subtab-content" style="display: none;">
+                            <div class="analysis-tab-title">
+                                <h3>Workshop Participants</h3>
+                                <p class="info-text" style="margin: 10px 0 20px 0;">
+                                    <strong>📋 View Only:</strong> Participants are managed in the <strong>Kick-off Setup</strong> configuration. 
+                                    Click the <strong>"⚙️ KICK-OFF SETUP"</strong> button to add or edit participants.
+                                </p>
+                            </div>
+                            <div class="kickoff-single-column">
+                                <div class="participants-section">
+                                    <div id="participantsDisplay" class="participants-display">
+                                        <!-- Participants will be dynamically displayed by JavaScript -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- DYNAMIC DAY SESSIONS TABS (Generated by JavaScript) -->
+                    <div id="dynamicDayTabsContainer">
+                        <!-- Day tabs will be generated here based on configuration -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SDA Section -->
+        <div id="sdaSection" class="analysis-section" style="display: none;">
+            <!-- SDA content will be loaded here dynamically -->
+        </div>
+
+        <!-- Alert Triage Section -->
+        <div id="alertTriageSection" class="alert-triage-section" style="display: none;">
+            <!-- Alert Triage File Upload -->
+            <div class="alert-triage-file-section">
+                <div class="file-input-container">
+                    <input type="file" id="alertTriageFileInput" accept=".zip" class="file-input">
+                    <label for="alertTriageFileInput" class="file-input-label">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17,8 12,3 7,8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        Upload ZIP Configuration
+                    </label>
+                </div>
+                
+                <div id="alertTriageFileInfo" class="file-info" style="display: none;">
+                    <div class="file-details">
+                        <span id="alertTriageFileName" class="file-name"></span>
+                        <span id="alertTriageLoadTime" class="load-time"></span>
+                    </div>
+                    <div class="action-buttons">
+                        <button id="downloadAlertTriageZip" class="btn btn-json">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7,10 12,15 17,10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Download ZIP
+                        </button>
+                        <button id="exportAlertTriagePdf" class="btn btn-pdf">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14,2 14,8 20,8"></polyline>
+                            </svg>
+                            Export PDF
+                        </button>
+                        <button id="exportAlertTriageDocx" class="btn btn-docx">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14,2 14,8 20,8"></polyline>
+                                <circle cx="10" cy="14" r="2"></circle>
+                            </svg>
+                            Export DOCX
+                        </button>
+                        <button id="exportAlertTriageExcel" class="btn btn-excel">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14,2 14,8 20,8"></polyline>
+                                <rect x="8" y="12" width="8" height="2"></rect>
+                                <rect x="8" y="16" width="6" height="2"></rect>
+                            </svg>
+                            Export Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Triage Content -->
+            <div id="alertTriageContent" class="alert-triage-content" style="display: none;">
+                <!-- Main Tabs (Alerts and Transactions) -->
+                <div class="alert-triage-main-tabs">
+                    <div id="alertTriageMainTabsHeader" class="main-tabs-header">
+                        <button class="main-tab-button active" data-tab="alerts">
+                            Alerts
+                        </button>
+                        <button class="main-tab-button" data-tab="transactions">
+                            Transactions
+                        </button>
+                    </div>
+                    
+                    <!-- Alerts Tab Content -->
+                    <div id="alertsTab" class="main-tab-content active">
+                        <div class="sub-tabs-container">
+                            <div id="alertsTabsHeader" class="tabs-header"></div>
+                            <div id="alertsTabsContent" class="tabs-content"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Transactions Tab Content -->
+                    <div id="transactionsTab" class="main-tab-content">
+                        <div class="sub-tabs-container">
+                            <div id="transactionsTabsHeader" class="tabs-header"></div>
+                            <div id="transactionsTabsContent" class="tabs-content"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Triage Empty State -->
+            <div id="alertTriageEmptyState" class="empty-state" style="display: none;">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14,2 14,8 20,8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10,9 9,9 8,9"></polyline>
+                    </svg>
+                    <h3>No Configuration Loaded</h3>
+                    <p>Upload a ZIP configuration file to get started</p>
+                </div>
+        </div>
+
+        <!-- Alert Triage Notes Section -->
+        <div id="alertTriageNotesSection" class="notes-section" style="display: none;">
+            <div class="notes-container">
+                <div class="notes-header">
+                    <h3>Notes</h3>
+                    <div class="notes-actions">
+                        <button id="clearAlertTriageNotes" class="btn btn-clear-notes">Clear</button>
+                        <button id="saveAlertTriageNotes" class="btn btn-save-notes">Save</button>
+                    </div>
+                </div>
+                <div class="notes-toolbar">
+                    <button type="button" class="toolbar-btn" data-command="bold" title="Bold">
+                        <strong>B</strong>
+                    </button>
+                    <button type="button" class="toolbar-btn" data-command="italic" title="Italic">
+                        <em>I</em>
+                    </button>
+                    <button type="button" class="toolbar-btn" data-command="underline" title="Underline">
+                        <u>U</u>
+                    </button>
+                    <div class="toolbar-separator"></div>
+                    <button type="button" class="toolbar-btn" data-command="insertUnorderedList" title="Bullet List">
+                        • List
+                    </button>
+                    <button type="button" class="toolbar-btn" data-command="insertOrderedList" title="Numbered List">
+                        1. List
+                    </button>
+                    <div class="toolbar-separator"></div>
+                    <select class="toolbar-select" data-command="fontSize" title="Font Size">
+                        <option value="12px">12px</option>
+                        <option value="14px" selected>14px</option>
+                        <option value="16px">16px</option>
+                        <option value="18px">18px</option>
+                        <option value="20px">20px</option>
+                    </select>
+                    <div class="toolbar-separator"></div>
+                    <button type="button" class="toolbar-btn" data-command="removeFormat" title="Clear Formatting">
+                        Clear
+                    </button>
+                </div>
+                <div id="alertTriageNotesEditor" class="notes-editor" contenteditable="true" placeholder="Add your formatted notes here..."></div>
+            </div>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14,2 14,8 20,8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10,9 9,9 8,9"></polyline>
+            </svg>
+            <h3>No Configuration Loaded</h3>
+            <p>Upload a JSON configuration file to get started</p>
+        </div>
+    </div>
+
+    <!-- Modal for editing text fields -->
+    <div id="textModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Edit Text</h3>
+                <span class="modal-close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <textarea id="modalTextarea" placeholder="Enter your text here..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="modalCancel" class="btn btn-secondary">Cancel</button>
+                <button id="modalSave" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteConfirmModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content delete-modal">
+            <div class="modal-header">
+                <h3 id="deleteModalTitle">Confirm Delete</h3>
+                <button class="modal-close" onclick="configManager.closeDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="delete-warning-icon">⚠️</div>
+                <p id="deleteModalMessage">Are you sure you want to delete this item?</p>
+                <p class="delete-warning-text">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelDeleteBtn" class="btn btn-secondary" onclick="configManager.closeDeleteModal()">Cancel</button>
+                <button id="confirmDeleteBtn" class="btn btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=20260326-reflist-id-string-v2"></script>
+    <script>
+        // Initialize Mermaid for diagram rendering
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof mermaid !== 'undefined') {
+                mermaid.initialize({
+                    startOnLoad: true,
+                    theme: 'default',
+                    themeVariables: {
+                        primaryColor: '#87CEEB',
+                        primaryTextColor: '#000',
+                        primaryBorderColor: '#036',
+                        lineColor: '#036'
+                    },
+                    flowchart: {
+                        useMaxWidth: true,
+                        htmlLabels: true
+                    },
+                    securityLevel: 'loose'
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+
+
